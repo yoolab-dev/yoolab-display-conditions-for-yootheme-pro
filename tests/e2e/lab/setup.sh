@@ -26,8 +26,8 @@ wait_for() { # <url>
 
 wordpress() {
     wp() { docker compose --profile tools run --rm -T wp-cli wp "$@" 2>/dev/null; }
-    wait_for http://localhost:8680/wp-login.php
-    wp core is-installed || wp core install --url=http://localhost:8680 --title="Display Conditions Lab" \
+    wait_for http://localhost:8740/wp-login.php
+    wp core is-installed || wp core install --url=http://localhost:8740 --title="Display Conditions Lab" \
         --admin_user=admin --admin_password=yootheme-local-123 --admin_email=admin@example.test --skip-email
     wp theme install /pkg/yootheme_wp.zip --force --activate >/dev/null
     echo "lab: WordPress $(wp core version), YOOtheme $(wp theme get yootheme --field=version)"
@@ -49,8 +49,8 @@ joomla() { # <service> <port> <database>
 
 docker compose up -d --wait 2>/dev/null
 wordpress & wp_pid=$!
-joomla joomla 8690 joomla6 & j6_pid=$!
-joomla joomla54 8691 joomla54 & j54_pid=$!
+joomla joomla 8750 joomla6 & j6_pid=$!
+joomla joomla54 8751 joomla54 & j54_pid=$!
 failed=0
 for pid in "$wp_pid" "$j6_pid" "$j54_pid"; do wait "$pid" || failed=1; done
 exit "$failed"

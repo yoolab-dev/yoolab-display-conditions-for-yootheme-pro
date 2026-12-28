@@ -1,7 +1,7 @@
 # Display Conditions's own e2e lab: WordPress, Joomla 6 and Joomla 5.4, each with YOOtheme Pro. Local only;
 # every credential here is a throwaway. Start and install with ./setup.sh, remove with
 # `docker compose down -v`. Separate from page-builder/sandbox, so other sessions are not disturbed.
-#   WordPress http://localhost:8680 · Joomla 6 http://localhost:8690 · Joomla 5.4 http://localhost:8691
+#   WordPress http://localhost:8740 · Joomla 6 http://localhost:8750 · Joomla 5.4 http://localhost:8751
 #   (admin / yootheme-local-123)
 # Gap vs. a real site: fresh installs without content, no HTTPS, one shared database server.
 name: displayconditions-lab
@@ -47,7 +47,7 @@ services:
     image: wordpress:7.2.0-php8.4-apache@sha256:c81b13da3c29dd72bc8d54f989239b1d6c39b8bcf9901c3de08b0f159bdc973e
     depends_on:
       db: { condition: service_healthy }
-    ports: ["127.0.0.1:8680:80"]
+    ports: ["127.0.0.1:8740:80"]
     environment: *wp-env
     volumes: [wp-html:/var/www/html]
 
@@ -66,7 +66,7 @@ services:
   joomla:
     <<: *joomla
     image: joomla:latest@sha256:3cf32db257d49ed3927a11964468022c1a2a6107c1a22cd404bd409895a82e7b # 6.2.2, PHP 8.4
-    ports: ["127.0.0.1:8690:80"]
+    ports: ["127.0.0.1:8750:80"]
     environment: { <<: *joomla-env, JOOMLA_DB_NAME: joomla6 }
     volumes: [j6-html:/var/www/html]
 
@@ -74,7 +74,7 @@ services:
     <<: *joomla
     # PHP 8.3 on purpose: the plugin's minimum, tested at runtime here.
     image: joomla:5.4.12-php8.3-apache@sha256:652bf5a6bd0f4788a009615498601b8ec9089eebce8c7af2fce883c7d3ce510d
-    ports: ["127.0.0.1:8691:80"]
+    ports: ["127.0.0.1:8751:80"]
     environment: { <<: *joomla-env, JOOMLA_DB_NAME: joomla54 }
     volumes: [j54-html:/var/www/html]
 
