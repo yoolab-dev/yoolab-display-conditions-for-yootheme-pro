@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Drives the YOOtheme editor in a real browser on WordPress and Joomla 6: adds an OR condition, saves, reloads and
+# Drives the YOOtheme editor in a real browser on WordPress, Joomla 6 and Joomla 5.4: adds an OR condition, saves, reloads and
 # changes the element's type. Run after run.sh, which installs the plugin and the items.
 #
-# Usage: tests/e2e/editor.sh [wordpress|joomla|all]   needs playwright-cli (PLAYWRIGHT_CLI overrides its path)
+# Usage: tests/e2e/editor.sh [wordpress|joomla|joomla54|all]   needs playwright-cli (PLAYWRIGHT_CLI overrides its path)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
@@ -33,8 +33,9 @@ run() { # <cms> <config json>
 }
 
 target="${1:-all}"
+[[ "$target" =~ ^(wordpress|joomla|joomla54|all)$ ]] || { echo "editor: unknown target '$target'" >&2; exit 2; }
 failed=0
-if [[ "$target" != joomla ]]; then
+if [[ "$target" == wordpress || "$target" == all ]]; then
     wp() { dc run --rm -T wp-cli wp "$@" 2>/dev/null; }
     mapfile -t old < <(wp post list --post_type=page --name=conditions --field=ID)
     [[ ${#old[@]} -eq 0 ]] || wp post delete "${old[@]}" --force >/dev/null
@@ -43,16 +44,19 @@ if [[ "$target" != joomla ]]; then
     run wordpress "{\"login\":{\"url\":\"http://localhost:8740/wp-login.php\",\"user\":\"#user_login\",\"password\":\"#user_pass\",\"submit\":\"#wp-submit\"},
         \"editor\":\"http://localhost:8740/wp-admin/admin-ajax.php?action=yootheme&yootheme=customizer&site=$(jq -rn --arg u "$url" '$u|@uri')\",\"publicUrl\":\"$url\"}" || failed=1
 fi
-if [[ "$target" != wordpress ]]; then
-    prefix="$(dc exec -T joomla php -r 'include "configuration.php"; echo (new JConfig)->dbprefix;')"
-    sql joomla6 "UPDATE ${prefix}guidedtours SET published = 0" # the welcome tour redirects out of the editor
-    sql joomla6 "DELETE FROM ${prefix}content WHERE alias = 'conditions'"
+joomla() { # <service and result name> <database> <port>
+    local prefix id style url
+    prefix="$(dc exec -T "$1" php -r 'include "configuration.php"; echo (new JConfig)->dbprefix;')"
+    sql "$2" "UPDATE ${prefix}guidedtours SET published = 0" # the welcome tour redirects out of the editor
+    sql "$2" "DELETE FROM ${prefix}content WHERE alias = 'conditions'"
     # This article is in its own list too; editor.js counts only the titles that run.sh created.
-    id="$(sql joomla6 "INSERT INTO ${prefix}content (title, alias, introtext, \`fulltext\`, state, catid, created, publish_up, modified, images, urls, attribs, metadata, metakey, metadesc, access, language)
+    id="$(sql "$2" "INSERT INTO ${prefix}content (title, alias, introtext, \`fulltext\`, state, catid, created, publish_up, modified, images, urls, attribs, metadata, metakey, metadesc, access, language)
         VALUES ('Conditions', 'conditions', '', '$(layout customArticles)', 1, 2, NOW(), NOW() - INTERVAL 1 DAY, NOW(), '{}', '{}', '{}', '{}', '', '', 1, '*'); SELECT LAST_INSERT_ID()")"
-    style="$(sql joomla6 "SELECT id FROM ${prefix}template_styles WHERE template = 'yootheme' AND home = '1'")"
-    url="http://localhost:8750/index.php?option=com_content&view=article&id=$id&catid=2"
-    run joomla "{\"login\":{\"url\":\"http://localhost:8750/administrator/\",\"user\":\"#mod-login-username\",\"password\":\"#mod-login-password\",\"submit\":\"#btn-login-submit\"},
-        \"editor\":\"http://localhost:8750/administrator/index.php?option=com_ajax&templateStyle=$style&p=customizer&format=html&site=$(jq -rn --arg u "$url" '$u|@uri')\",\"publicUrl\":\"$url\"}" || failed=1
-fi
+    style="$(sql "$2" "SELECT id FROM ${prefix}template_styles WHERE template = 'yootheme' AND home = '1'")"
+    url="http://localhost:$3/index.php?option=com_content&view=article&id=$id&catid=2"
+    run "$1" "{\"login\":{\"url\":\"http://localhost:$3/administrator/\",\"user\":\"#mod-login-username\",\"password\":\"#mod-login-password\",\"submit\":\"#btn-login-submit\"},
+        \"editor\":\"http://localhost:$3/administrator/index.php?option=com_ajax&templateStyle=$style&p=customizer&format=html&site=$(jq -rn --arg u "$url" '$u|@uri')\",\"publicUrl\":\"$url\"}" || failed=1
+}
+[[ "$target" != joomla && "$target" != all ]] || joomla joomla joomla6 8750
+[[ "$target" != joomla54 && "$target" != all ]] || joomla joomla54 joomla54 8751
 exit "$failed"
