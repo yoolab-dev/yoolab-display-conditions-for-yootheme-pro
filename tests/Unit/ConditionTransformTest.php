@@ -126,6 +126,15 @@ it('gives the same result when it runs twice', function (string $mode, bool $exp
     expect(shown($node, ['a' => false, 'b' => true]))->toBe($expected);
 })->with([['any', true], ['all', false]]);
 
+it('shows the element when YOOtheme checked nothing, as YOOtheme does', function (string $mode) {
+    $node = element(['_condition' => condition('a'), '_yoolab_condition_2' => condition('b', $mode)]);
+    $params = ['context' => 'render'];
+    ConditionTransform::preload($node, $params);
+
+    expect(ConditionTransform::prerender($node, $params))->toBeNull()
+        ->and($node->props)->toBe(['title_element' => 'h2']);
+})->with(['all', 'any']);
+
 it('leaves none of its names in the element settings', function () {
     $node = element(['_condition' => condition('a'), '_yoolab_condition_2' => condition('b', 'any')]);
     shown($node, ['a' => false, 'b' => true]);

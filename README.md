@@ -4,7 +4,8 @@ YOOtheme Pro lets you show or hide an element depending on **one** dynamic field
 to **four**, and choose whether all of them must match (AND) or one is enough (OR). WordPress and Joomla, open
 source (MIT).
 
-**Status:** in development, not released yet.
+**Status:** 0.1.0, first release. Install the zip for your CMS from the
+[releases page](https://github.com/yoolab-dev/yoolab-display-conditions-for-yootheme-pro/releases).
 
 YOOtheme and YOOtheme Pro are trademarks of YOOtheme GmbH. This project is not affiliated with them; it only
 uses YOOtheme Pro's extension points and ships no YOOtheme code.
