@@ -1,0 +1,16 @@
+<?php
+
+declare(strict_types=1);
+
+// The packages have no third-party code, so this replaces Composer's vendor/ folder.
+spl_autoload_register(static function (string $class): void {
+    $prefix = 'DisplayConditions\\';
+    if (!str_starts_with($class, $prefix)) {
+        return;
+    }
+
+    $file = __DIR__ . '/src/' . str_replace('\\', '/', substr($class, strlen($prefix))) . '.php';
+    if (is_file($file)) {
+        require $file;
+    }
+});

@@ -1,0 +1,9 @@
+{
+    "Display Condition 2": "Condition d’affichage 2",
+    "Display Condition 3": "Condition d’affichage 3",
+    "Display Condition 4": "Condition d’affichage 4",
+    "Combine Conditions": "Combiner les conditions",
+    "All conditions must match (AND)": "Toutes les conditions doivent être remplies (ET)",
+    "Any condition can match (OR)": "Une seule condition suffit (OU)",
+    "Applies to all display conditions of this element. They are checked after the items are loaded, so a list can show fewer items than its limit.": "S’applique à toutes les conditions d’affichage de cet élément. Elles sont vérifiées après le chargement des éléments : une liste peut donc en afficher moins que sa limite."
+}

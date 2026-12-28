@@ -1,0 +1,6 @@
+<?php
+// Signatures of the WordPress functions this plugin calls (subset; avoids a stubs dependency).
+
+function add_action(string $hook_name, callable $callback, int $priority = 10, int $accepted_args = 1): bool {}
+function current_user_can(string $capability, mixed ...$args): bool {}
+function esc_html__(string $text, string $domain = 'default'): string {}

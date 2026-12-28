@@ -1,0 +1,30 @@
+<?php
+// Signatures only, written from YOOtheme Pro 5.0.60's public API. Never copy YOOtheme code here.
+
+namespace YOOtheme;
+
+class Application
+{
+    public static function getInstance(): static {}
+
+    public function load(string $path): static {}
+}
+
+class Builder
+{
+    public function addTransform(string $context, callable $transform, ?int $offset = null): static {}
+}
+
+interface Config
+{
+    public function get(string $key, mixed $default = null): mixed;
+
+    public function set(string $key, mixed $value): static;
+}
+
+interface Translator
+{
+    public function getLocale(): ?string;
+
+    public function addResource(string $resource, ?string $locale = null): static;
+}

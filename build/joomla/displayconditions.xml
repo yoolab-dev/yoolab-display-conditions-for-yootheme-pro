@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<extension type="plugin" group="system" method="upgrade">
+    <name>System - Yoolab Display Conditions for YOOtheme Pro</name>
+    <author>Lucas C.S.</author>
+    <authorEmail>lucascs@protonmail.com</authorEmail>
+    <authorUrl>https://github.com/lucascouts</authorUrl>
+    <version>{{VERSION}}</version>
+    <description>Several display conditions per element, combined with AND or OR, on YOOtheme Pro's own dynamic fields. Not affiliated with YOOtheme GmbH.</description>
+    <creationDate>{{DATE}}</creationDate>
+    <license>MIT</license>
+    <namespace path="src">Joomla\Plugin\System\DisplayConditions</namespace>
+    <scriptfile>script.php</scriptfile>
+    <files>
+        <folder plugin="displayconditions">services</folder>
+        <folder>src</folder>
+        <folder>modules</folder>
+        <filename>LICENSE</filename>
+        <filename>NOTICE</filename>
+    </files>
+    <!-- Joomla's update feed: bin/build.sh writes displayconditions-joomla-update.xml, and EVERY GitHub
+         release must attach it, so "latest" names the newest. No spaces or line breaks in <server>. -->
+    <updateservers>
+        <server type="extension" name="Yoolab Display Conditions for YOOtheme Pro">https://github.com/yoolab-dev/yoolab-display-conditions-for-yootheme-pro/releases/latest/download/displayconditions-joomla-update.xml</server>
+    </updateservers>
+</extension>

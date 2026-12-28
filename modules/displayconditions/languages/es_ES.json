@@ -1,0 +1,9 @@
+{
+    "Display Condition 2": "Condición de visualización 2",
+    "Display Condition 3": "Condición de visualización 3",
+    "Display Condition 4": "Condición de visualización 4",
+    "Combine Conditions": "Combinar condiciones",
+    "All conditions must match (AND)": "Deben cumplirse todas las condiciones (Y)",
+    "Any condition can match (OR)": "Basta con que se cumpla una condición (O)",
+    "Applies to all display conditions of this element. They are checked after the items are loaded, so a list can show fewer items than its limit.": "Se aplica a todas las condiciones de visualización de este elemento. Se comprueban después de cargar los elementos, por lo que una lista puede mostrar menos elementos que su límite."
+}
