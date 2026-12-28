@@ -39,9 +39,9 @@ if [[ "$target" != joomla ]]; then
     mapfile -t old < <(wp post list --post_type=page --name=conditions --field=ID)
     [[ ${#old[@]} -eq 0 ]] || wp post delete "${old[@]}" --force >/dev/null
     id="$(wp post create --post_type=page --post_status=publish --post_name=conditions --post_title=Conditions --post_content="$(layout posts.customPosts)" --porcelain)"
-    url="http://localhost:8680/?page_id=$id"
-    run wordpress "{\"login\":{\"url\":\"http://localhost:8680/wp-login.php\",\"user\":\"#user_login\",\"password\":\"#user_pass\",\"submit\":\"#wp-submit\"},
-        \"editor\":\"http://localhost:8680/wp-admin/admin-ajax.php?action=yootheme&yootheme=customizer&site=$(jq -rn --arg u "$url" '$u|@uri')\",\"publicUrl\":\"$url\"}" || failed=1
+    url="http://localhost:8740/?page_id=$id"
+    run wordpress "{\"login\":{\"url\":\"http://localhost:8740/wp-login.php\",\"user\":\"#user_login\",\"password\":\"#user_pass\",\"submit\":\"#wp-submit\"},
+        \"editor\":\"http://localhost:8740/wp-admin/admin-ajax.php?action=yootheme&yootheme=customizer&site=$(jq -rn --arg u "$url" '$u|@uri')\",\"publicUrl\":\"$url\"}" || failed=1
 fi
 if [[ "$target" != wordpress ]]; then
     prefix="$(dc exec -T joomla php -r 'include "configuration.php"; echo (new JConfig)->dbprefix;')"
@@ -51,8 +51,8 @@ if [[ "$target" != wordpress ]]; then
     id="$(sql joomla6 "INSERT INTO ${prefix}content (title, alias, introtext, \`fulltext\`, state, catid, created, publish_up, modified, images, urls, attribs, metadata, metakey, metadesc, access, language)
         VALUES ('Conditions', 'conditions', '', '$(layout customArticles)', 1, 2, NOW(), NOW() - INTERVAL 1 DAY, NOW(), '{}', '{}', '{}', '{}', '', '', 1, '*'); SELECT LAST_INSERT_ID()")"
     style="$(sql joomla6 "SELECT id FROM ${prefix}template_styles WHERE template = 'yootheme' AND home = '1'")"
-    url="http://localhost:8690/index.php?option=com_content&view=article&id=$id&catid=2"
-    run joomla "{\"login\":{\"url\":\"http://localhost:8690/administrator/\",\"user\":\"#mod-login-username\",\"password\":\"#mod-login-password\",\"submit\":\"#btn-login-submit\"},
-        \"editor\":\"http://localhost:8690/administrator/index.php?option=com_ajax&templateStyle=$style&p=customizer&format=html&site=$(jq -rn --arg u "$url" '$u|@uri')\",\"publicUrl\":\"$url\"}" || failed=1
+    url="http://localhost:8750/index.php?option=com_content&view=article&id=$id&catid=2"
+    run joomla "{\"login\":{\"url\":\"http://localhost:8750/administrator/\",\"user\":\"#mod-login-username\",\"password\":\"#mod-login-password\",\"submit\":\"#btn-login-submit\"},
+        \"editor\":\"http://localhost:8750/administrator/index.php?option=com_ajax&templateStyle=$style&p=customizer&format=html&site=$(jq -rn --arg u "$url" '$u|@uri')\",\"publicUrl\":\"$url\"}" || failed=1
 fi
 exit "$failed"

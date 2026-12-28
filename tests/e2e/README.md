@@ -4,7 +4,7 @@ Run against real WordPress and Joomla sites with YOOtheme Pro, so they run local
 commercial and never enters this repository or CI).
 
 ```bash
-tests/e2e/lab/setup.sh        # WordPress :8680, Joomla 6 :8690, Joomla 5.4 / PHP 8.3 :8691
+tests/e2e/lab/setup.sh        # WordPress :8740, Joomla 6 :8750, Joomla 5.4 / PHP 8.3 :8751
 bin/build.sh all 0.0.0-dev
 tests/e2e/run.sh              # what visitors see, on all three sites
 tests/e2e/editor.sh           # the editor in a real browser, WordPress and Joomla 6
