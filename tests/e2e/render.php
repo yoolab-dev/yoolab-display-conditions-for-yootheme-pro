@@ -79,6 +79,9 @@ $cases = [
     'one item, OR hidden' => [$one(['_condition' => $is('=', 'nothing'), '_yoolab_condition_2' => $is('=', 'nothing', $any)]), 0, null],
     'one item, AND hidden' => [$one(['_condition' => $is('!!'), '_yoolab_condition_2' => $is('=', 'nothing')]), 0, 1],
     'show only if empty' => [$one(['_condition' => $is('!!', '', ['show_empty' => true]), '_yoolab_condition_2' => $is('!!')]), 0, null],
+    'source removed, OR' => [['type' => 'headline', 'props' => ['title_element' => 'h2', 'content' => 'Static'], 'source' => ['props' => $or]], 1, null],
+    'field removed, AND hidden' => [$items(['_condition' => $is('~=', 'Team'), '_yoolab_condition_2' => ['name' => 'gone'] + $is('!!')]), 0, $count($isTeam)],
+    'field removed, OR' => [$items(['_condition' => $is('~=', 'Team'), '_yoolab_condition_2' => ['name' => 'gone'] + $is('!!', '', $any)]), $count($isTeam), null],
     'inside a repeated column, OR' => [$nested([], $or), $count($inOr), $count($isTeam)],
     'AND of an OR (column + element)' => [$nested(['_condition' => $is('~=', 'e')], $or), $count(fn($t) => $has('e')($t) && $inOr($t)), $count(fn($t) => $has('e')($t) && $isTeam($t))],
 ];

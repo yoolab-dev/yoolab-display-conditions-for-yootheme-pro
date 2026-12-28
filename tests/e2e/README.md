@@ -12,7 +12,7 @@ docker compose -f tests/e2e/lab/docker-compose.yml down -v   # remove the lab
 ```
 
 - `setup.sh` needs `../yootheme/yootheme_{wp,j}_<version>.zip` next to the repository (default 5.0.60).
-- `run.sh` installs the built zips and renders the 15 cases of `render.php` twice: with the plugin off, to prove that
+- `run.sh` installs the built zips and renders the 18 cases of `render.php` twice: with the plugin off, to prove that
   YOOtheme alone does not combine conditions, and with it on.
 - `editor.sh` needs [`playwright-cli`](https://github.com/microsoft/playwright-cli) and the items that `run.sh`
   creates. It adds an OR condition, checks the preview and the public page, reloads, and turns the element into

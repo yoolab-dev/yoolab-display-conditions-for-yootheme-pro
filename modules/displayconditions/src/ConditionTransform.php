@@ -76,6 +76,9 @@ final class ConditionTransform
         }
         unset($props[Slots::MODE]);
         $node->props = $props;
+        if ($results === []) {
+            return null; // no source left to check: YOOtheme shows the element as static content, and so do we
+        }
 
         $show = $mode === Slots::ANY ? in_array(true, $results, true) : !in_array(false, $results, true);
 
