@@ -10,7 +10,7 @@ work="$(mktemp -d)"
 mkdir "$work/.playwright" # its own workspace: other projects' browser sessions stay out of reach
 trap '(cd "$work" && "$cli" -s=display-conditions close >/dev/null 2>&1) || true; rm -rf "$work"' EXIT
 
-dc() { docker compose -f "$here/lab/docker-compose.yml" --profile tools "$@"; }
+dc() { "$here/lab/compose.sh" "$@"; }
 sql() { dc exec -T db mariadb -uroot -plab-local "$1" -N -e "$2"; }
 
 layout() { # <source query name>
@@ -40,9 +40,9 @@ if [[ "$target" == wordpress || "$target" == all ]]; then
     mapfile -t old < <(wp post list --post_type=page --name=conditions --field=ID)
     [[ ${#old[@]} -eq 0 ]] || wp post delete "${old[@]}" --force >/dev/null
     id="$(wp post create --post_type=page --post_status=publish --post_name=conditions --post_title=Conditions --post_content="$(layout posts.customPosts)" --porcelain)"
-    url="http://localhost:8740/?page_id=$id"
-    run wordpress "{\"login\":{\"url\":\"http://localhost:8740/wp-login.php\",\"user\":\"#user_login\",\"password\":\"#user_pass\",\"submit\":\"#wp-submit\"},
-        \"editor\":\"http://localhost:8740/wp-admin/admin-ajax.php?action=yootheme&yootheme=customizer&site=$(jq -rn --arg u "$url" '$u|@uri')\",\"publicUrl\":\"$url\"}" || failed=1
+    url="http://localhost:8870/?page_id=$id"
+    run wordpress "{\"login\":{\"url\":\"http://localhost:8870/wp-login.php\",\"user\":\"#user_login\",\"password\":\"#user_pass\",\"submit\":\"#wp-submit\"},
+        \"editor\":\"http://localhost:8870/wp-admin/admin-ajax.php?action=yootheme&yootheme=customizer&site=$(jq -rn --arg u "$url" '$u|@uri')\",\"publicUrl\":\"$url\"}" || failed=1
 fi
 joomla() { # <service and result name> <database> <port>
     local prefix id style url
@@ -57,6 +57,6 @@ joomla() { # <service and result name> <database> <port>
     run "$1" "{\"login\":{\"url\":\"http://localhost:$3/administrator/\",\"user\":\"#mod-login-username\",\"password\":\"#mod-login-password\",\"submit\":\"#btn-login-submit\"},
         \"editor\":\"http://localhost:$3/administrator/index.php?option=com_ajax&templateStyle=$style&p=customizer&format=html&site=$(jq -rn --arg u "$url" '$u|@uri')\",\"publicUrl\":\"$url\"}" || failed=1
 }
-[[ "$target" != joomla && "$target" != all ]] || joomla joomla joomla6 8750
-[[ "$target" != joomla54 && "$target" != all ]] || joomla joomla54 joomla54 8751
+[[ "$target" != joomla && "$target" != all ]] || joomla joomla joomla6 8871
+[[ "$target" != joomla54 && "$target" != all ]] || joomla joomla54 joomla54 8872
 exit "$failed"
