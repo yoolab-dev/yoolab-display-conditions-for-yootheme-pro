@@ -56,6 +56,7 @@ joomla() { # <service and result name> <database> <port>
     url="http://localhost:$3/index.php?option=com_content&view=article&id=$id&catid=2"
     run "$1" "{\"login\":{\"url\":\"http://localhost:$3/administrator/\",\"user\":\"#mod-login-username\",\"password\":\"#mod-login-password\",\"submit\":\"#btn-login-submit\"},
         \"editor\":\"http://localhost:$3/administrator/index.php?option=com_ajax&templateStyle=$style&p=customizer&format=html&site=$(jq -rn --arg u "$url" '$u|@uri')\",\"publicUrl\":\"$url\"}" || failed=1
+    sql "$2" "DELETE FROM ${prefix}content WHERE alias = 'conditions'" # faults.sh counts the items of its own list
 }
 [[ "$target" != joomla && "$target" != all ]] || joomla joomla joomla6 8871
 [[ "$target" != joomla54 && "$target" != all ]] || joomla joomla54 joomla54 8872
