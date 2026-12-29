@@ -7,118 +7,202 @@ namespace DisplayConditions;
 /**
  * YOOtheme evaluates the "condition" filter of every mapped field, but only `_condition` hides the element. This
  * lets YOOtheme evaluate the extra conditions too, then combines the results.
+ *
+ * A condition that cannot be evaluated never matches: the field is gone, reading it failed, or the saved condition is
+ * damaged. So AND hides the element, and OR shows it only when another condition matches.
  */
 final class ConditionTransform
 {
+    /** @var array<string, true> reasons already in the log: a list repeats the same one for each item */
+    private static array $logged = [];
+
     /**
      * Before the source is queried.
      *
      * @param \stdClass $node decoded from the layout's JSON
-     * @param array<string, mixed> $params
+     * @param array<mixed> $params
      */
-    public static function preload(object $node, array &$params): void
+    public static function preload(object $node, array $params): void
     {
-        $props = $node->source->props ?? null;
+        $props = Slots::at($node, 'source', 'props');
         // Only while rendering: the editor loads layouts through the same transforms and must get them unchanged.
         if (($params['context'] ?? '') !== 'render' || !$props instanceof \stdClass) {
             return;
         }
 
-        $node->props = (array) ($node->props ?? []);
-        if (isset($node->props[Slots::MODE])) {
-            return; // already prepared: a second run would take the moved condition for a removed one
+        $settings = (array) ($node->props ?? []);
+        if (($settings[Slots::MODE] ?? null) instanceof Prepared) {
+            return; // a second run would take the moved condition for a removed one
         }
 
-        $extra = self::active($props);
-        foreach (array_diff(Slots::EXTRA, $extra) as $slot) {
+        $conditions = self::active($props);
+        foreach (array_diff(Slots::EXTRA, array_keys($conditions)) as $slot) {
             unset($props->$slot);
         }
-        if ($extra === []) {
+        if ($conditions === []) {
             return;
         }
 
-        $any = ($props->{$extra[0]}->filters->{Slots::MODE_FILTER} ?? Slots::ALL) === Slots::ANY;
-        foreach ($extra as $slot) {
-            self::addDefaultOperator($props->$slot);
-        }
-        if ($any) { // or YOOtheme would drop the element before the other results are known
-            $first = $props->{Slots::NATIVE};
-            self::addDefaultOperator($first);
-            unset($props->{Slots::NATIVE});
-            $props->{Slots::FIRST} = $first;
+        $valid = [];
+        foreach ($conditions as $slot => $condition) {
+            $condition = self::valid($condition);
+            if ($condition === null) {
+                self::log("The saved condition {$slot} is damaged");
+                Slots::close($node);
+
+                return;
+            }
+            $valid[$slot] = $condition;
         }
 
-        $node->props[Slots::MODE] = $any ? Slots::ANY : Slots::ALL;
+        $any = Slots::at($valid[Slots::EXTRA[0]] ?? null, 'filters', Slots::MODE_FILTER) === Slots::ANY;
+        if ($any) { // or YOOtheme would drop the element before the other results are known
+            unset($props->{Slots::NATIVE});
+            $props->{Slots::FIRST} = $valid[Slots::NATIVE];
+        }
+
+        $settings[Slots::MODE] = new Prepared($any ? Slots::ANY : Slots::ALL, $valid);
+        $node->props = $settings;
     }
 
     /**
      * After YOOtheme mapped the fields: each condition is now true or false in the element's props.
      *
      * @param \stdClass $node
-     * @param array<string, mixed> $params
+     * @param array<mixed> $params
      *
      * @return false|null false removes the element
      */
-    public static function prerender(object $node, array &$params): ?bool
+    public static function prerender(object $node, array $params): ?bool
     {
-        $props = (array) ($node->props ?? []);
-        $mode = $props[Slots::MODE] ?? null;
-        if ($mode === null) {
+        if (!Slots::pending($node)) {
             return null;
         }
 
-        $results = [];
-        foreach ([Slots::FIRST, ...Slots::EXTRA] as $slot) {
-            if (array_key_exists($slot, $props)) {
-                $results[] = $props[$slot] === true;
-            }
-            unset($props[$slot]);
+        $props = (array) ($node->props ?? []);
+        $prepared = $props[Slots::MODE] ?? null;
+        $results = array_intersect_key($props, array_flip([Slots::FIRST, ...Slots::EXTRA]));
+        $node->props = array_diff_key($props, $results, [Slots::MODE => true]);
+
+        if (!$prepared instanceof Prepared) {
+            // The element came in after preload, through another plugin.
+            self::log('An element was rendered without its conditions being prepared');
+
+            return false;
         }
-        unset($props[Slots::MODE]);
-        $node->props = $props;
-        if ($results === []) {
+        if ($prepared->conditions === []) {
+            return false;
+        }
+        if ($results === [] && !Slots::at($node, 'source', 'query', 'name') && Slots::at($node, 'source', 'data') === null) {
             return null; // no source left to check: YOOtheme shows the element as static content, and so do we
         }
 
-        $show = $mode === Slots::ANY ? in_array(true, $results, true) : !in_array(false, $results, true);
+        $matches = [];
+        foreach ($prepared->conditions as $slot => $condition) {
+            // Read only now: YOOtheme renames a field when the same query needs it twice.
+            $field = Slots::at($condition, 'name');
+            $problem = self::problem(is_string($field) ? $field : '', $params['data'] ?? null);
+            if ($problem !== null) {
+                self::log($problem);
+            }
+            $result = match (true) {
+                $slot !== Slots::NATIVE => $results[$slot] ?? null,
+                $prepared->mode === Slots::ANY => $results[Slots::FIRST] ?? null,
+                default => true, // YOOtheme has already removed the element if not
+            };
+            $matches[] = $problem === null && $result === true;
+        }
+
+        $show = $prepared->mode === Slots::ANY ? in_array(true, $matches, true) : !in_array(false, $matches, true);
 
         return $show ? null : false;
     }
 
     /**
-     * A condition counts only while every one before it is set, because the editor hides the rest. "Show element
-     * only if dynamic content is empty" is about the whole source, so nothing combines with it.
+     * YOOtheme's condition and the extra ones that count, or none. A condition counts only while every one before it is
+     * set, because the editor hides the rest. "Show element only if dynamic content is empty" is about the whole source,
+     * so nothing combines with it.
      *
-     * @param \stdClass $props
-     *
-     * @return list<string>
+     * @return array<string, mixed>
      */
-    private static function active(object $props): array
+    private static function active(\stdClass $props): array
     {
-        $native = $props->{Slots::NATIVE} ?? null;
-        if (!isset($native->name) || !empty($native->filters->show_empty)) {
+        $saved = get_object_vars($props);
+        $native = $saved[Slots::NATIVE] ?? null;
+        if (!self::isSet($native) || Slots::at($native, 'filters', 'show_empty')) {
             return [];
         }
 
-        $active = [];
+        $active = [Slots::NATIVE => $native];
         foreach (Slots::EXTRA as $slot) {
-            if (!isset($props->$slot->name)) {
+            if (!self::isSet($saved[$slot] ?? null)) {
                 break;
             }
-            $active[] = $slot;
+            $active[$slot] = $saved[$slot];
         }
 
-        return $active;
+        return count($active) > 1 ? $active : [];
+    }
+
+    /** Anything that is not a condition without a field, which is how "None" may be saved. */
+    private static function isSet(mixed $condition): bool
+    {
+        return $condition instanceof \stdClass ? ($condition->name ?? '') !== '' : !empty($condition);
     }
 
     /**
-     * The editor does not save the default operator, "is not empty". Without one YOOtheme returns the field's text.
-     *
-     * @param \stdClass $prop
+     * The condition in the shape YOOtheme expects, or null: YOOtheme takes the whole page down on some other types.
+     * Adds the default operator, "is not empty": without one YOOtheme returns the field's text.
      */
-    private static function addDefaultOperator(object $prop): void
+    private static function valid(mixed $condition): ?\stdClass
     {
-        $prop->filters = (object) ($prop->filters ?? []);
-        $prop->filters->condition ??= '!!';
+        if (!$condition instanceof \stdClass || !is_string($condition->name ?? null)) {
+            return null;
+        }
+        $filters = $condition->filters ?? [];
+        if (!is_array($filters) && !$filters instanceof \stdClass) {
+            return null;
+        }
+        $filters = (array) $filters;
+        $filters['condition'] ??= '!!';
+        if (!is_string($filters['condition']) || !is_scalar($filters['condition_value'] ?? '')) {
+            return null;
+        }
+        $condition->filters = (object) $filters;
+
+        return $condition;
+    }
+
+    /**
+     * Why the field's value cannot be known, or null. An empty value is known: an image that is not set, for example.
+     *
+     * @param mixed $data the item YOOtheme mapped
+     */
+    private static function problem(string $field, mixed $data): ?string
+    {
+        if (!is_array($data)) {
+            return null;
+        }
+
+        $value = $data;
+        foreach (array_key_exists($field, $data) ? [$field] : explode('.', $field) as $part) {
+            if (!is_array($value)) {
+                break;
+            }
+            if (!array_key_exists($part, $value)) {
+                return "The dynamic content has no field \"{$field}\"";
+            }
+            $value = $value[$part];
+        }
+
+        return $value === null && SourceErrors::has($field) ? "Reading the field \"{$field}\" failed" : null;
+    }
+
+    private static function log(string $reason): void
+    {
+        if (!isset(self::$logged[$reason])) {
+            self::$logged[$reason] = true;
+            Guard::log('condition', new \UnexpectedValueException($reason . '. The condition counts as not met.'));
+        }
     }
 }

@@ -4,7 +4,7 @@
     "type": "project",
     "license": "MIT",
     "require": {
-        "php": ">=8.3"
+        "php": ">=8.4"
     },
     "require-dev": {
         "laravel/pint": "1.33.0",
@@ -13,14 +13,15 @@
     },
     "autoload": {
         "psr-4": {
-            "DisplayConditions\\": "modules/displayconditions/src/"
+            "DisplayConditions\\": "modules/displayconditions/src/",
+            "DisplayConditions\\Wordpress\\": "modules/displayconditions-wordpress/src/"
         }
     },
     "scripts": {
-        "lint": "taskset -c 0-7 pint --test",
-        "fix": "taskset -c 0-7 pint",
-        "analyse": "taskset -c 0-7 phpstan analyse --memory-limit=1G",
-        "test": "taskset -c 0-7 pest --testsuite=Unit",
+        "lint": "pint --test",
+        "fix": "pint",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "test": "pest --testsuite=Unit",
         "check": [
             "@lint",
             "@analyse",
@@ -29,11 +30,16 @@
     },
     "config": {
         "platform": {
-            "php": "8.4.28"
+            "php": "8.4.29"
         },
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true
+        },
+        "policy": {
+            "cooldown": {
+                "period": "7 days"
+            }
         }
     },
     "minimum-stability": "stable"

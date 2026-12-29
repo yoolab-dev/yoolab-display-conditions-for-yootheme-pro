@@ -8,6 +8,13 @@ class Application
     public static function getInstance(): static {}
 
     public function load(string $path): static {}
+
+    /**
+     * @template T of object
+     * @param class-string<T> $id
+     * @param callable(T, self): mixed $callback
+     */
+    public function extend(string $id, callable $callback): void {}
 }
 
 class Builder

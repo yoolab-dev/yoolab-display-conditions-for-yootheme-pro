@@ -40,7 +40,17 @@ if ($wordpress) {
     [$list, $single] = ['customArticles', 'customArticle'];
     $titles = $container->get('DatabaseDriver')->setQuery('SELECT title FROM #__content WHERE state = 1')->loadColumn();
 }
+// A field whose reading fails, as with a broken field of another plugin.
+function lab_broken_field(): never
+{
+    throw new RuntimeException('lab: this field is broken');
+}
+YOOtheme\Event::on('source.init', static function ($source) use ($wordpress): void {
+    $source->objectType($wordpress ? 'Post' : 'Article', ['fields' => ['broken' => ['type' => 'String', 'extensions' => ['call' => 'lab_broken_field']]]]);
+});
 $builder = YOOtheme\app(YOOtheme\Builder::class);
+// No item of the lab has a text or an image.
+[$empty, $image] = $wordpress ? ['excerpt', 'featuredImage.url'] : ['teaser', 'images.image_intro'];
 
 $is = static fn(string $operator, string $value = '', array $more = []): array => ['name' => 'title', 'filters' => ['condition' => $operator, 'condition_value' => $value] + $more];
 $any = ['yoolab_mode' => 'any'];
@@ -63,7 +73,7 @@ $or = ['_condition' => $is('~=', 'Team'), '_yoolab_condition_2' => $is('$=', 's'
 $isTeam = $has('Team');
 $inOr = static fn(string $title): bool => $isTeam($title) || $ends('s')($title);
 
-// name => [layout, expected with the plugin, expected without it (null = the same)]
+// name => [layout, expected with the plugin, expected without it (null = the same, -1 = YOOtheme takes the page down)]
 $cases = [
     'no condition' => [$items([]), count($titles), null],
     'YOOtheme\'s condition alone' => [$items(['_condition' => $is('~=', 'Team')]), $count($isTeam), null],
@@ -82,6 +92,17 @@ $cases = [
     'source removed, OR' => [['type' => 'headline', 'props' => ['title_element' => 'h2', 'content' => 'Static'], 'source' => ['props' => $or]], 1, null],
     'field removed, AND hidden' => [$items(['_condition' => $is('~=', 'Team'), '_yoolab_condition_2' => ['name' => 'gone'] + $is('!!')]), 0, $count($isTeam)],
     'field removed, OR' => [$items(['_condition' => $is('~=', 'Team'), '_yoolab_condition_2' => ['name' => 'gone'] + $is('!!', '', $any)]), $count($isTeam), null],
+    'field without a value, AND "is empty"' => [$items(['_condition' => $is('~=', 'Team'), '_yoolab_condition_2' => ['name' => $empty] + $is('!')]), $count($isTeam), null],
+    'item without an image, AND "is empty"' => [$items(['_condition' => $is('~=', 'Team'), '_yoolab_condition_2' => ['name' => $image] + $is('!')]), $count($isTeam), null],
+    'item without an image, AND "is not empty"' => [$items(['_condition' => $is('~=', 'Team'), '_yoolab_condition_2' => ['name' => $image] + $is('!!')]), 0, $count($isTeam)],
+    'field removed, AND "is empty"' => [$items(['_condition' => $is('~=', 'Team'), '_yoolab_condition_2' => ['name' => 'gone'] + $is('!')]), 0, $count($isTeam)],
+    'YOOtheme\'s field removed, AND "is empty"' => [$items(['_condition' => ['name' => 'gone'] + $is('!'), '_yoolab_condition_2' => $is('!!')]), 0, count($titles)],
+    'YOOtheme\'s alone, field removed "is empty"' => [$items(['_condition' => ['name' => 'gone'] + $is('!')]), count($titles), null],
+    'field broken, AND "is empty"' => [$items(['_condition' => $is('~=', 'Team'), '_yoolab_condition_2' => ['name' => 'broken'] + $is('!')]), 0, $count($isTeam)],
+    'field broken, OR' => [$items(['_condition' => $is('~=', 'Team'), '_yoolab_condition_2' => ['name' => 'broken'] + $is('!', '', $any)]), $count($isTeam), null],
+    'same field twice in one query' => [$items(['_condition' => ['arguments' => (object) []] + $is('~=', 'Team'), '_yoolab_condition_2' => $is('~=', 'wins')]), $count(fn($t) => $isTeam($t) && $has('wins')($t)), $count($isTeam)],
+    'default operator of YOOtheme\'s, AND' => [$items(['_condition' => ['name' => $empty], '_yoolab_condition_2' => $is('!!')]), 0, count($titles)],
+    'damaged condition' => [$items(['_condition' => $is('!!'), '_yoolab_condition_2' => ['name' => 'title', 'filters' => ['condition' => '~=', 'condition_value' => ['x']]]]), 0, -1],
     'inside a repeated column, OR' => [$nested([], $or), $count($inOr), $count($isTeam)],
     'AND of an OR (column + element)' => [$nested(['_condition' => $is('~=', 'e')], $or), $count(fn($t) => $has('e')($t) && $inOr($t)), $count(fn($t) => $has('e')($t) && $isTeam($t))],
 ];
@@ -91,8 +112,12 @@ $differ = 0;
 foreach ($cases as $name => [$element, $with, $without]) {
     $want = $on ? $with : $without ?? $with;
     $differ += $without !== null && $with !== $without ? 1 : 0;
-    $html = (string) $builder->render((string) json_encode($element['type'] === 'layout' ? $element : $layout([['type' => 'column', 'children' => [$element]]])));
-    $got = preg_match_all('~<h2~', $html);
+    try {
+        $html = (string) $builder->render((string) json_encode($element['type'] === 'layout' ? $element : $layout([['type' => 'column', 'children' => [$element]]])));
+        $got = preg_match_all('~<h2~', $html);
+    } catch (Throwable $e) {
+        [$html, $got] = ['', -1];
+    }
     $ok = $got === $want && !str_contains($html, 'yoolab_');
     $failed += $ok ? 0 : 1;
     if (!$ok) {

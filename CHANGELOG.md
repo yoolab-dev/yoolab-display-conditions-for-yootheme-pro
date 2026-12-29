@@ -2,6 +2,34 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-29
+
+### Changed
+
+- **PHP 8.4 or newer is now required** (it was 8.3). A site on PHP 8.3 keeps the version it has and gets no further
+  updates: raise PHP first. Neither CMS installs this version on an older PHP.
+- **A condition that cannot be checked no longer counts as met.** When a field is gone (the plugin that added it was
+  removed) or reading it fails, "Is empty" and "Is not equal to" used to match, and the element showed. Now, with AND, the
+  element stays hidden; with OR, another condition has to match. The PHP error log names the field. Elements with YOOtheme's
+  own condition only are not affected. After updating, look at pages whose conditions use fields of a plugin you removed.
+
+### Added
+
+- **Notice of new versions on WordPress.** The plugins screen shows new releases, with WordPress's own "update now" and
+  automatic updates (off until you turn them on). The downloaded file must match the checksum of the release, or nothing
+  is installed. Version 0.1.0 does not look for updates on WordPress: install this one by hand, once. Joomla already
+  shows new releases under *System → Update → Extensions*.
+- Each release comes with a list of what is inside it (SBOM, CycloneDX format).
+
+### Fixed
+
+- **A fault in the plugin no longer takes the page down.** After an interrupted update, for example, visitors get the page
+  without the elements that have extra conditions, because nobody could check those. The PHP error log gets one line that
+  names the fault. Running out of memory or time cannot be caught this way.
+- A saved condition with a value of the wrong kind, from an edited or imported layout, hides its element instead of
+  taking the page down.
+- With AND, YOOtheme's own condition without a saved operator now means "Is not empty", as the editor shows it.
+
 ## [0.1.0] - 2026-12-28
 
 First release, for WordPress and Joomla. Tested with YOOtheme Pro 5.0.60 on WordPress 7.2, Joomla 6.2.2 and Joomla 5.4.12.

@@ -13,15 +13,22 @@ return [
         'customizer.init' => [Translations::class => ['@handle', -10]],
         // Runs only when the element types are sent to the editor.
         'builder.type' => [EditorFields::class => 'keepOnTransform'],
+        // Runs while YOOtheme reads the fields, so before prerender asks.
+        'source.error' => [SourceErrors::class => 'note'],
     ],
 
     'extend' => [
         Builder::class => static function (Builder $builder, callable $app): void {
-            EditorFields::register($app(Config::class));
-
             // Appended, not placed at a fixed offset: another plugin may have moved YOOtheme's source transform.
-            $builder->addTransform('preload', [ConditionTransform::class, 'preload']);
-            $builder->addTransform('prerender', [ConditionTransform::class, 'prerender']);
+            $builder->addTransform('preload', [Transforms::class, 'preload']);
+            $builder->addTransform('prerender', [Transforms::class, 'prerender']);
+
+            Guard::run('editor fields', static function () use ($app): void {
+                $config = $app(Config::class);
+                if ($config instanceof Config) {
+                    EditorFields::register($config);
+                }
+            });
         },
     ],
 ];

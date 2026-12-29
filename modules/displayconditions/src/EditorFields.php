@@ -39,15 +39,17 @@ final class EditorFields
      */
     public static function keepOnTransform(array $type): array
     {
-        if (isset($type['fields']['source'])) {
-            $type['fields'] += array_fill_keys(Slots::EXTRA, ['type' => 'hidden']);
-        }
+        return Guard::run('element types', static function () use ($type): array {
+            if (is_array($type['fields'] ?? null) && isset($type['fields']['source'])) {
+                $type['fields'] += array_fill_keys(Slots::EXTRA, ['type' => 'hidden']);
+            }
 
-        return $type;
+            return $type;
+        }, $type);
     }
 
     /**
-     * @param array<string, mixed> $native
+     * @param array<mixed> $native
      *
      * @return array<string, mixed>
      */
@@ -57,9 +59,9 @@ final class EditorFields
         $operator = [
             'type' => 'grid',
             'width' => '1-2',
-            'fields' => array_map(static function (array $field): array {
+            'fields' => array_map(static function (mixed $field): mixed {
                 // "Show only if empty" exists on YOOtheme's own condition only.
-                if (is_string($field['enable'] ?? null)) {
+                if (is_array($field) && is_string($field['enable'] ?? null)) {
                     $field['enable'] = trim(str_replace('!show_empty', '', $field['enable']), ' &');
                     if ($field['enable'] === '') {
                         unset($field['enable']);
