@@ -2,12 +2,16 @@
 """Writes the test page of places.sh, faults.sh, upgrade.sh and the stress test into a lab site: a page (Joomla: article)
 and a widget or module next to it, with one element per case. The expected marks are in lib.sh.
 
-Usage: pages.py <wordpress|joomla|joomla54>   prints the SQL statements; lib.sh's sql() runs them.
+Usage: pages.py <wordpress|joomla|joomla54> [stress]   prints the SQL statements; lib.sh's sql() runs them.
+  stress: only the page "conditions-stress", with 40 lists and four conditions on each. All of them match, so the plugin
+  does its most work and the page is the same without it.
 """
 import json
 import sys
 
 site = sys.argv[1]
+stress = sys.argv[2:] == ["stress"]
+slug = "conditions-stress" if stress else "conditions-lab"
 wordpress = site == "wordpress"
 many, one = ("posts.customPosts", "posts.customPost") if wordpress else ("customArticles", "customArticle")
 order = {"limit": 100, "order": "title", "order_direction": "ASC"}
@@ -64,6 +68,10 @@ page = layout([
         "content": {"name": "title", "filters": {"before": "PAGE-ITEM "}},
         "_condition": condition(("~=", "Team")), "_yoolab_condition_2": condition(("$=", "s"), yoolab_mode="any")}}),
 ])
+if stress:
+    four = {"_condition": condition(yes), **{f"_yoolab_condition_{i}": condition(("!=", str(i))) for i in (2, 3, 4)}}
+    page = layout([text("PAGE-ALWAYS")] + [
+        element("text", {}, {"query": {"name": many, "arguments": order}, "props": {"content": {"name": "title"}, **four}}) for _ in range(40)])
 module = layout([text("MODULE-ALWAYS"), text("MODULE-AND-YES", bound(yes, yes)), text("MODULE-AND-NO", hidden)])
 
 
@@ -82,18 +90,18 @@ if wordpress:
         return f"i:{data};" if isinstance(data, int) else f's:{len(data.encode())}:"{data}";'
 
     widget = php({2: {"title": "", "content": json.dumps(module), "element": ""}, "_multiwidget": 1})
-    print(f"""DELETE FROM #__posts WHERE post_name = 'conditions-lab';
+    print(f"""DELETE FROM #__posts WHERE post_name = '{slug}';
 INSERT INTO #__posts (post_title, post_name, post_type, post_status, post_content, post_excerpt, to_ping, pinged, post_content_filtered,
     post_date, post_date_gmt, post_modified, post_modified_gmt)
-    VALUES ('Conditions Lab', 'conditions-lab', 'page', 'publish', {saved(page)}, '', '', '', '', NOW(), NOW(), NOW(), NOW());
+    VALUES ('Conditions Lab', '{slug}', 'page', 'publish', {saved(page)}, '', '', '', '', NOW(), NOW(), NOW(), NOW());
 REPLACE INTO #__options (option_name, option_value, autoload) VALUES ('widget_builderwidget', {value(widget)}, 'yes'),
     ('sidebars_widgets', {value('a:2:{s:6:"bottom";a:1:{i:0;s:15:"builderwidget-2";}s:13:"array_version";i:3;}')}, 'yes');""")
 else:
     settings = json.dumps({"yooessentials": "", "layout": ""})
     # state 0 would hide it; its own title is no team and does not end with "s".
-    print(f"""DELETE FROM #__content WHERE alias = 'conditions-lab';
+    print(f"""DELETE FROM #__content WHERE alias = '{slug}';
 INSERT INTO #__content (title, alias, introtext, `fulltext`, state, catid, created, publish_up, modified, images, urls, attribs, metadata, metakey, metadesc, access, language)
-    VALUES ('Zone', 'conditions-lab', '', {saved(page)}, 1, 2, NOW(), NOW() - INTERVAL 1 DAY, NOW(), '{{}}', '{{}}', '{{}}', '{{}}', '', '', 1, '*');
+    VALUES ('Zone', '{slug}', '', {saved(page)}, 1, 2, NOW(), NOW() - INTERVAL 1 DAY, NOW(), '{{}}', '{{}}', '{{}}', '{{}}', '', '', 1, '*');
 DELETE FROM #__modules_menu WHERE moduleid IN (SELECT id FROM #__modules WHERE title = 'conditions-lab');
 DELETE FROM #__modules WHERE title = 'conditions-lab';
 INSERT INTO #__modules (title, note, content, ordering, position, published, module, access, showtitle, params, client_id, language, publish_up)
