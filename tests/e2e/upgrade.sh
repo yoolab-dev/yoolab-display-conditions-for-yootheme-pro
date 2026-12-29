@@ -131,8 +131,8 @@ PHP
     check "$site updated to $later by the CMS, still on" [ "$(installed "$site")" = "$later active" ]
     check "$site layouts untouched by the update" [ "$(layouts "$site")" = "$before" ]
     check "$site combines conditions after the update" works "$site"
-    # A "failed" event is the plugin's own; the rest is PHP's.
-    errors="$(log_since "$site" "$since" | grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' | grep -iE "display.?conditions" || true)"
+    # A "failed" event is the plugin's own; the rest is PHP's. The test page has one field "gone" on purpose.
+    errors="$(log_since "$site" "$since" | grep -E 'PHP (Fatal|Warning|Parse|Deprecated|Notice)|"event":"failed"' | grep -iE "display.?conditions" | grep -vE '"where":"condition".*has no field .{1,4}gone' || true)"
     check "$site no PHP errors from the plugin ${errors:0:600}" [ -z "$errors" ]
 done
 finish
