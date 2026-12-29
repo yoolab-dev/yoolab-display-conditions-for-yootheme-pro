@@ -29,4 +29,49 @@ final class Slots
 
     /** Render time only, never saved. */
     public const MODE = '_yoolab_condition_mode';
+
+    /**
+     * Does this element have extra conditions? Asked outside of any guard: keep it trivial.
+     *
+     * @param \stdClass $node
+     */
+    public static function used(object $node): bool
+    {
+        return array_any(self::EXTRA, static fn(string $slot): bool => self::at($node, 'source', 'props', $slot) !== null);
+    }
+
+    /**
+     * Does prerender() have to decide about this element? Outside of any guard too.
+     *
+     * @param \stdClass $node
+     */
+    public static function pending(object $node): bool
+    {
+        $props = (array) ($node->props ?? []);
+
+        return isset($props[self::MODE]) || array_any(self::EXTRA, static fn(string $slot): bool => isset($props[$slot]));
+    }
+
+    /**
+     * The element stays hidden, and nothing of its conditions reaches YOOtheme.
+     *
+     * @param \stdClass $node
+     */
+    public static function close(object $node): void
+    {
+        $node->props = [self::MODE => new Prepared(self::ALL, [])] + (array) ($node->props ?? []);
+        if (($node->source ?? null) instanceof \stdClass) {
+            $node->source->props = new \stdClass();
+        }
+    }
+
+    /** A value inside of decoded JSON, whose shape is never certain; null when there is none. */
+    public static function at(mixed $value, string ...$path): mixed
+    {
+        foreach ($path as $key) {
+            $value = $value instanceof \stdClass ? $value->$key ?? null : null;
+        }
+
+        return $value;
+    }
 }

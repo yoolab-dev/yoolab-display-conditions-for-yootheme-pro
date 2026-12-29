@@ -14,3 +14,9 @@ spl_autoload_register(static function (string $class): void {
         require $file;
     }
 });
+
+// All of it or nothing: an update that stopped halfway leaves files out or cuts them short. The entry files catch this
+// and hide the elements whose conditions cannot be checked.
+foreach (['ConditionTransform', 'EditorFields', 'Guard', 'Prepared', 'Slots', 'SourceErrors', 'Transforms', 'Translations'] as $name) {
+    class_exists('DisplayConditions\\' . $name) || throw new RuntimeException("Missing file: {$name}.php");
+}
