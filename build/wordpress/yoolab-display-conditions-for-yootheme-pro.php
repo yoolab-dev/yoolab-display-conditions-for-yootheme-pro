@@ -4,9 +4,10 @@
  * Plugin URI: https://github.com/yoolab-dev/yoolab-display-conditions-for-yootheme-pro
  * Description: Several display conditions per element, combined with AND or OR, on YOOtheme Pro's own dynamic fields. Not affiliated with YOOtheme GmbH.
  * Version: {{VERSION}}
- * Author: Lucas C.S.
- * Author URI: https://github.com/lucascouts
+ * Author: Yoolab
+ * Author URI: https://yoolab.dev
  * License: MIT
+ * License URI: https://opensource.org/license/mit
  * Text Domain: yoolab-display-conditions-for-yootheme-pro
  * Requires at least: 6.4
  * Requires PHP: 8.4
