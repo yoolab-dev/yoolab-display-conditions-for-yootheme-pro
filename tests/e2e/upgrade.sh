@@ -8,14 +8,14 @@
 # github.com, Joomla through the update address in its database. Not covered: GitHub's own redirects.
 #
 # Usage: bin/build.sh all <version> && VERSION=<version> tests/e2e/upgrade.sh [wordpress|joomla|joomla54|all]
-#   The pages are those of render.sh and pages.py: run render.sh once on a new lab. FROM=0.1.0 (default) · needs gh to download that release
+#   The pages are those of render.sh and pages.py: run render.sh once on a new lab. FROM=0.2.0 (default) · needs gh to download that release
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
 [[ "$sites" != all ]] || sites="wordpress joomla joomla54"
 version="${VERSION:-0.0.0-dev}"
-from="${FROM:-0.1.0}"
+from="${FROM:-0.2.0}"
 later=9.9.9
 repo=yoolab-dev/yoolab-display-conditions-for-yootheme-pro
 work="$(mktemp -d)"
@@ -80,7 +80,9 @@ for site in $sites; do
     switch "$site" on
     sleep 3
     check "$site $from installed" [ "$(installed "$site")" = "$from active" ]
-    check "$site $from combines conditions" works "$site" "${healthy/ PAGE-ITEM/ PAGE-GONE:1 PAGE-ITEM}" # up to 0.1.0 a removed field counts as empty
+    expected="$healthy"
+    [[ "$from" != 0.1.0 ]] || expected="${healthy/ PAGE-ITEM/ PAGE-GONE:1 PAGE-ITEM}" # there a removed field counted as empty
+    check "$site $from combines conditions" works "$site" "$expected"
 
     since="$(now)"
     install_zip "$site" "$root/dist/$slug-$kind-$version.zip"

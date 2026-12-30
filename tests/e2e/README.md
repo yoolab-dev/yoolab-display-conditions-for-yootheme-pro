@@ -15,6 +15,7 @@ tests/e2e/lab/compose.sh down -v   # remove the lab
 | `render.sh` | Installs the zips. 29 cases of `render.php` with the plugin off (YOOtheme alone does not combine conditions) and on; then a real page with a widget or module (`pages.py`) |
 | `editor.sh` | In a browser: adds an OR condition, checks preview and public page, reloads, turns the element into another type. `SHOT_DIR=<dir>` keeps a screenshot |
 | `faults.sh <site>` | A fault in each function, each file missing or cut in half: the page appears without the unchecked elements, and the log says why |
+| `stress.sh <site>` | Load on a page with 40 lists of four conditions, compared with the plugin off. Needs `vegeta` and the load script of the workspace (`STRESS`) |
 | `upgrade.sh` | Layouts and conditions survive both updates; a zip that does not match its checksum is refused. Needs `gh` |
 
 - `setup.sh` needs `yootheme/yootheme_{wp,j}_<version>.zip` in a folder above the repository (default 5.0.60), or `YOOTHEME_ZIPS`.
