@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-30
+
+### Changed
+
+- **WordPress 6.7 or newer is required** (it was 6.4).
+- **Author:** Yoolab (https://yoolab.dev, hello@yoolab.dev) in the plugin headers and the licence. Nothing changes on your site.
+- Joomla can show when an update fixes a vulnerability.
+
 ## [0.2.0] - 2026-12-29
 
 ### Changed
