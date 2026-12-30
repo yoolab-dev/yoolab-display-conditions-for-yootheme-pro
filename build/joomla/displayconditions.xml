@@ -7,6 +7,7 @@
     <version>{{VERSION}}</version>
     <description>Several display conditions per element, combined with AND or OR, on YOOtheme Pro's own dynamic fields. Not affiliated with YOOtheme GmbH.</description>
     <creationDate>{{DATE}}</creationDate>
+    <copyright>(C) 2026 Yoolab</copyright>
     <license>MIT</license>
     <namespace path="src">Joomla\Plugin\System\DisplayConditions</namespace>
     <scriptfile>script.php</scriptfile>
