@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+// Loaded inside WordPress or Joomla only.
+if (!defined('ABSPATH')) {
+    defined('_JEXEC') || exit;
+}
+
 // The packages have no third-party code, so this replaces Composer's vendor/ folder.
 spl_autoload_register(static function (string $class): void {
     $prefix = 'DisplayConditions\\';

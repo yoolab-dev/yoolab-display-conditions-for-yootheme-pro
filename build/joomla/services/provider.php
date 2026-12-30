@@ -10,7 +10,6 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
-use Joomla\Event\DispatcherInterface;
 use Joomla\Event\Priority;
 use Joomla\Event\SubscriberInterface;
 use Joomla\Plugin\System\DisplayConditions\Extension\DisplayConditions;
@@ -21,12 +20,11 @@ return new class () implements ServiceProviderInterface {
     public function register(Container $container): void
     {
         $container->set(PluginInterface::class, function (Container $container): PluginInterface {
-            $dispatcher = $container->get(DispatcherInterface::class);
             $config = (array) PluginHelper::getPlugin('system', 'displayconditions');
             try {
-                $plugin = new DisplayConditions($dispatcher, $config, self::close(...));
+                $plugin = new DisplayConditions($config, self::close(...));
             } catch (\Throwable $e) { // its file is missing or cut short
-                $plugin = self::closed($dispatcher, $config, $e);
+                $plugin = self::closed($config, $e);
             }
             $plugin->setApplication(Factory::getApplication());
 
@@ -61,9 +59,9 @@ return new class () implements ServiceProviderInterface {
      *
      * @param array<mixed> $config
      */
-    private static function closed(DispatcherInterface $dispatcher, array $config, \Throwable $e): CMSPlugin
+    private static function closed(array $config, \Throwable $e): CMSPlugin
     {
-        $plugin = new class ($dispatcher, $config) extends CMSPlugin implements SubscriberInterface {
+        $plugin = new class ($config) extends CMSPlugin implements SubscriberInterface {
             public ?\Closure $close = null;
 
             public static function getSubscribedEvents(): array

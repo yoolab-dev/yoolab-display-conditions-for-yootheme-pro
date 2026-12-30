@@ -7,6 +7,11 @@ namespace DisplayConditions;
 use YOOtheme\Builder;
 use YOOtheme\Config;
 
+// Loaded inside WordPress or Joomla only.
+if (!defined('ABSPATH')) {
+    defined('_JEXEC') || exit;
+}
+
 return [
     'events' => [
         // Before YOOtheme sends its locales to the editor (priority -20).

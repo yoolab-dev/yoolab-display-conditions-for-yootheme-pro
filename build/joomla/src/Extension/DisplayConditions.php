@@ -7,7 +7,6 @@ namespace Joomla\Plugin\System\DisplayConditions\Extension;
 defined('_JEXEC') or exit;
 
 use Joomla\CMS\Plugin\CMSPlugin;
-use Joomla\Event\DispatcherInterface;
 use Joomla\Event\Priority;
 use Joomla\Event\SubscriberInterface;
 use YOOtheme\Application;
@@ -19,9 +18,9 @@ final class DisplayConditions extends CMSPlugin implements SubscriberInterface
      * @param array<mixed> $config
      * @param \Closure(\Throwable): void $close hides the elements whose conditions cannot be checked (services/provider.php)
      */
-    public function __construct(DispatcherInterface $dispatcher, array $config, private readonly \Closure $close)
+    public function __construct(array $config, private readonly \Closure $close)
     {
-        parent::__construct($dispatcher, $config);
+        parent::__construct($config);
     }
 
     public static function getSubscribedEvents(): array
