@@ -5,7 +5,7 @@
 # Usage: tests/e2e/editor.sh [wordpress|joomla|joomla54|all]   needs playwright-cli (PLAYWRIGHT_CLI overrides its path)
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
+cli="${PLAYWRIGHT_CLI:-playwright-cli}"
 work="$(mktemp -d)"
 mkdir "$work/.playwright" # its own workspace: other projects' browser sessions stay out of reach
 trap '(cd "$work" && "$cli" -s=display-conditions close >/dev/null 2>&1) || true; rm -rf "$work"' EXIT
