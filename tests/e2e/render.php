@@ -49,12 +49,15 @@ YOOtheme\Event::on('source.init', static function ($source) use ($wordpress): vo
     $source->objectType($wordpress ? 'Post' : 'Article', ['fields' => ['broken' => ['type' => 'String', 'extensions' => ['call' => 'lab_broken_field']]]]);
 });
 $builder = YOOtheme\app(YOOtheme\Builder::class);
+// With WP_DEBUG on YOOtheme refuses the whole query when one of its fields is gone: nothing is shown, with or without the plugin.
+$refuses = (bool) YOOtheme\app(YOOtheme\Config::class)->get('app.debug');
 // No item of the lab has a text or an image.
 [$empty, $image] = $wordpress ? ['excerpt', 'featuredImage.url'] : ['teaser', 'images.image_intro'];
 
 $is = static fn(string $operator, string $value = '', array $more = []): array => ['name' => 'title', 'filters' => ['condition' => $operator, 'condition_value' => $value] + $more];
 $any = ['yoolab_mode' => 'any'];
-$source = static fn(string $name, array $props): array => ['query' => ['name' => $name, 'arguments' => ['limit' => 100, 'order' => 'title', 'order_direction' => 'ASC']], 'props' => $props];
+// Only a list knows "limit": with WP_DEBUG on, YOOtheme refuses an argument it does not know.
+$source = static fn(string $name, array $props): array => ['query' => ['name' => $name, 'arguments' => ($name === $list ? ['limit' => 100] : []) + ['order' => 'title', 'order_direction' => 'ASC']], 'props' => $props];
 $text = ['content' => ['name' => 'title']];
 $headline = static fn(array $src): array => ['type' => 'headline', 'props' => ['title_element' => 'h2'], 'source' => $src];
 $items = static fn(array $conditions): array => $headline($source($list, $text + $conditions));
@@ -110,7 +113,7 @@ $cases = [
 $failed = 0;
 $differ = 0;
 foreach ($cases as $name => [$element, $with, $without]) {
-    $want = $on ? $with : $without ?? $with;
+    $want = $refuses && stripos($name, 'field removed') !== false ? 0 : ($on ? $with : $without ?? $with);
     $differ += $without !== null && $with !== $without ? 1 : 0;
     try {
         $html = (string) $builder->render((string) json_encode($element['type'] === 'layout' ? $element : $layout([['type' => 'column', 'children' => [$element]]])));

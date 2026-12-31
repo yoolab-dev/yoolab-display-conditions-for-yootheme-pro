@@ -11,6 +11,18 @@ All notable changes to this project are documented here. Versions follow [Semant
   updated. Joomla (5.4.12 on Joomla 5, 6.2.2 on Joomla 6) and PHP 8.4 stay.
 - **Joomla:** the update is no longer offered to a site on Joomla 6.0 or 6.1, lines Joomla no longer maintains; such a site
   was offered it and then refused by the installer.
+- The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
+  deprecated; it was checked against signatures written by hand. Nothing changes on your site.
+- Development: a deprecation or a notice now fails the unit tests on every PHP. The test lab has two more sites, WordPress on
+  PHP 8.6 and Joomla 6 on PHP 8.5; the checks run on all five and fail when PHP reports anything about the plugin.
+- Development: the browser checks now compare a page with shown and hidden elements with the page on which the hidden ones were
+  never written, with the keyboard and axe-core, in Chrome, Firefox and WebKit: for a visitor they are the same. The plugin's
+  fields in the editor are used with the keyboard alone.
+- Development: the unit tests are now tested themselves. `composer mutate` puts small faults into the core and the update
+  notice, one at a time, and fails when the tests notice too few of them.
+- Development: the upgrade test proves the refusal of each CMS one patch below its minimum (WordPress 7.1.9, Joomla 5.4.11 and
+  6.2.1). A browser run in which Chrome dropped a request, because a Docker network came or went on the machine, counts as
+  void and is repeated, three times at most.
 
 ### Fixed
 

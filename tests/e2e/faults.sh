@@ -3,12 +3,12 @@
 # log line for the owner. Each fault is thrown at the start of one of the plugin's own functions, or a file is missing or cut
 # short, in the lab's copy. All of it is undone again, also when the script stops.
 #
-# Usage: tests/e2e/faults.sh <wordpress|joomla|joomla54>   (after render.sh, which installs the plugin and the page)
+# Usage: tests/e2e/faults.sh <a site of lib.sh>   (after render.sh, which installs the plugin and the page)
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 site="$1"
-plugin="${folder[$site]}"
+plugin="$(folder "$site")"
 core=modules/displayconditions
 url="$(page_url "$site")"
 
@@ -37,7 +37,7 @@ expect() { # <name> <marks> [text in the log]: one page view, its elements and i
 }
 
 look_at_files "$site" always
-expect healthy "$healthy" 'no field'
+expect healthy "$healthy" "$(debugs "$site" || echo 'no field')"
 while read -r file function stays; do
     inject "$core/src/$file.php" "$function" || { check "$site $file::$function exists" false; continue; }
     expect "fault in $file::$function" "${!stays}" '"event":"failed"'
@@ -53,11 +53,11 @@ EditorFields fieldset healthy
 FAULTS
 
 mapfile -t files < <(cd "$root" && find "$core" -name '*.php' | sort)
-[[ "$site" == wordpress ]] || files+=(src/Extension/DisplayConditions.php)
+[[ "$site" == wordpress* ]] || files+=(src/Extension/DisplayConditions.php)
 for file in "${files[@]}" modules; do # an update that stopped halfway
     hide "$file"
     expect "without $file" "$closed" '"where":"boot"'
-    [[ "$site" != wordpress ]] || check "$site without $file: the owner is told" has "$(wp --user=admin eval 'do_action("admin_notices");')" 'could not start'
+    [[ "$site" != wordpress* ]] || check "$site without $file: the owner is told" has "$(wp --user=admin eval 'do_action("admin_notices");')" 'could not start'
     repair
 done
 for file in "${files[@]}"; do

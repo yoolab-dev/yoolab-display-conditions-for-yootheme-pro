@@ -1,4 +1,5 @@
 /vendor/
+/node_modules/
 /dist/
 .phpunit.result.cache
 .phpactor.json
@@ -7,3 +8,4 @@
 .DS_Store
 /.playwright/
 /.playwright-cli/
+__pycache__/

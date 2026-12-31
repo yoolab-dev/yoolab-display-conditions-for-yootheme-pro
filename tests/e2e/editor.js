@@ -1,12 +1,12 @@
-// Playwright steps for editor.sh, which replaces __CONFIG__. Uses the editor like a person would, then checks the public page.
+// Playwright steps for editor.sh, see browser.js. Uses the editor like a person would, then checks the public page.
 async page => {
-  const { login, editor, publicUrl } = __CONFIG__;
-  const done = [];
+  const { editor, publicUrl } = config;
+  const results = [];
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  const check = (name, ok, detail = '') => {
-    if (!ok) throw new Error(`FAIL ${name} ${detail}`);
-    done.push(name);
+  const check = (name, pass, detail = '') => { // the steps build on each other: the first that fails ends the run
+    if (!pass) throw new Error(`FAIL ${name} ${detail}`);
+    results.push({ name, pass: true, detail: '' });
   };
   const label = text => page.getByRole('heading', { name: text, exact: true });
   const shown = async () => {
@@ -22,7 +22,15 @@ async page => {
   // The builder lays a link over the label of each element, so Playwright's own click calls the label covered.
   const press = async locator => {
     await locator.waitFor();
-    await page.waitForTimeout(800); // the panel slides in
+    await locator.evaluate(el => new Promise(done => { // the panel slides in: until its place is the same for 300 ms
+      let place = '', since = 0;
+      const look = now => {
+        const { x, y } = el.getBoundingClientRect();
+        if (`${x} ${y}` !== place) [place, since] = [`${x} ${y}`, now];
+        if (now - since > 300) done(); else requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }));
     const box = await locator.boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   };
@@ -42,21 +50,18 @@ async page => {
     await news.waitFor({ state: 'hidden' });
   });
 
-  await page.goto(login.url);
-  await page.locator(login.user).fill('admin');
-  await page.locator(login.password).fill('yootheme-local-123');
-  await page.locator(login.submit).click();
-  await page.waitForLoadState('networkidle');
-
+  await signIn(page);
   await open('Headline');
   check('public page before: YOOtheme\'s condition only', await shown() === 3, await shown());
-  check('second condition offered, third not yet', await label('Display Condition 2').isVisible() && !await label('Display Condition 3').isVisible());
+  await label('Display Condition 2').waitFor();
+  check('second condition offered, third not yet', !await label('Display Condition 3').isVisible());
 
   const second = page.locator('a.uk-select, .yo-select-options a').filter({ hasText: 'None', visible: true }).last();
   await second.click();
   await page.locator('.yo-dropdown, .uk-dropdown, .uk-drop').getByRole('link', { name: 'Title', exact: true }).filter({ visible: true }).last().click();
   await label('Combine Conditions').waitFor();
-  check('third condition offered', await label('Display Condition 3').isVisible());
+  await label('Display Condition 3').waitFor();
+  check('third condition offered', true);
   await page.locator('select').filter({ hasText: 'Any condition can match (OR)', visible: true }).selectOption({ label: 'Any condition can match (OR)' });
   await page.locator('select').filter({ hasText: 'Ends with', visible: true }).last().selectOption({ label: 'Ends with' });
   await page.getByRole('textbox', { name: 'Value' }).filter({ visible: true }).last().fill('s');
@@ -80,5 +85,5 @@ async page => {
   check('only-if-empty hides the extra conditions', true);
   check('no JavaScript errors', errors.length === 0, errors.join(' | '));
 
-  return done;
+  return { results, notes: [] };
 }

@@ -68,14 +68,21 @@ sees no notice.
 ```bash
 composer install
 composer check              # pint, PHPStan level 10 (PHP 8.4), Pest unit tests
+composer mutate             # do the unit tests notice when the code is wrong? (needs Docker or pcov)
 bin/build.sh all 0.0.0-dev  # dist/: both zips, their update files, SBOMs and SHA256SUMS
-tests/e2e/lab/setup.sh      # WordPress, Joomla 6 and 5.4 with YOOtheme Pro (needs its zips)
-tests/e2e/run.sh            # pages, the editor in a browser, injected faults
+npm ci                      # axe-core, for the browser checks
+tests/e2e/lab/setup.sh      # WordPress, Joomla 6 and 5.4 with YOOtheme Pro (needs its zips), two of them again on the newest PHP
+tests/e2e/run.sh            # pages, the editor in a browser, the keyboard and axe-core, injected faults
 tests/e2e/upgrade.sh        # published release -> this one -> a later one, through each CMS's updater
 ```
 
 All the code is in `modules/displayconditions` and is the same on both CMSs (`-wordpress` holds only the update check); `build/` holds each CMS's entry
 files. How to run the checks against real sites: [`tests/e2e/README.md`](tests/e2e/README.md).
+
+PHPStan reads WordPress's and Joomla's own code: `composer check` downloads Joomla's `libraries/` of both supported lines on
+its first run (`bin/joomla-source.sh`, pinned by checksum). A deprecation or a notice fails the unit tests on every PHP. The
+unit tests are tested too: `composer mutate` puts small faults into the code, one at a time, and fails when the tests notice
+too few of them ([`tests/mutation/README.md`](tests/mutation/README.md)).
 
 ## Licence
 
