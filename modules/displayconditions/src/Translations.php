@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace DisplayConditions;
 
+use YOOtheme\Config;
 use YOOtheme\Translator;
 
 /** Adds our labels to YOOtheme's translator, so the editor shows them in the administrator's language. */
 final class Translations
 {
-    public function __construct(private readonly Translator $translator) {}
+    public function __construct(private readonly Translator $translator, private readonly Config $config) {}
 
     public function handle(): void
     {
@@ -18,6 +19,7 @@ final class Translations
             if ($file !== null) {
                 $this->translator->addResource($file);
             }
+            EditorFields::translate($this->config, $this->translator);
         });
     }
 

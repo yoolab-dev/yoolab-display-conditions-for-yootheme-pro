@@ -23,6 +23,7 @@ final class DisplayConditions extends CMSPlugin implements SubscriberInterface
         parent::__construct($config);
     }
 
+    /** @return array<string, array{string, int}> */
     public static function getSubscribedEvents(): array
     {
         // YOOtheme boots on this event at Priority::HIGH. Site and administrator: the editor runs in the latter.
