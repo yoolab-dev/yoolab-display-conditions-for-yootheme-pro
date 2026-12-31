@@ -18,6 +18,7 @@ async page => {
   const signIn = async page => {
     const { url, user, password, submit } = config.login;
     const values = [[user, 'admin'], [password, 'yootheme-local-123']];
+    await page.context().clearCookies(); // a run that is repeated is still signed in, and then there is no form
     await page.goto(url, { timeout: 60000 });
     for (let filled = false, tries = 0; !filled && tries < 5; tries++) {
       for (const [field, text] of values) await page.fill(field, text);

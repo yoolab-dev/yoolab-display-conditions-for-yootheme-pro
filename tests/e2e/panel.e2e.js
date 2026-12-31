@@ -46,7 +46,7 @@ async page => {
     const clean = text => (text ?? '').trim().replace(/\s+/g, ' ');
     const said = el => clean(el.getAttribute('aria-labelledby')?.split(/\s+/).map(id => document.getElementById(id)?.textContent ?? '').join(' '))
       || clean(el.getAttribute('aria-label')) || clean(el.id && document.querySelector(`label[for="${el.id}"]`)?.textContent) || clean(el.closest('label')?.textContent)
-      || clean(el.localName === 'a' && el.textContent) || clean(el.getAttribute('title'));
+      || clean(el.localName === 'a' ? el.textContent : '') || clean(el.getAttribute('title'));
     // UIkit takes the title of a control away while its tooltip shows, so also while it has the focus: the name is the one before.
     const names = window.e2eNames ??= new Map();
     window.e2eName = el => { const name = said(el) || names.get(el) || ''; names.set(el, name); return name; };
@@ -106,33 +106,37 @@ async page => {
   if (colours.length) notes.push(`axe-core on YOOtheme's colours, the plugin sets none: ${colours.length} times, the first ${colours[0].text}`);
 
   // 3. A second condition with the keyboard alone, on an element that has only YOOtheme's own.
-  await open('Text');
-  check('an element with one condition is offered the second and no more', same(brief(await controls()), ['a "None"']), brief(await controls()));
-  await page.evaluate(() => [...window.e2ePanel.querySelectorAll('a[href]')].find(a => a.checkVisibility()).focus());
-  await page.keyboard.press('Enter');
-  const list = page.locator('.yo-dropdown');
-  await list.getByRole('link', { name: 'Title', exact: true }).waitFor();
-  const inside = () => page.evaluate(() => { const el = document.activeElement; return el?.closest('.yo-dropdown') ? el.textContent.trim() || el.type : null; });
-  check('Enter opens the list of fields and puts the focus into it', await until(page, 3000, () => document.activeElement?.closest('.yo-dropdown')), await inside());
-  for (let n = 0; n < 10 && await inside() !== 'Title'; n++) await press('Tab');
-  check('Tab reaches the field "Title" in the list', await inside() === 'Title', await inside());
-  await page.keyboard.press('Enter');
-  await list.waitFor({ state: 'hidden' });
-  await heading('Display Condition 3').waitFor();
-  if (await page.evaluate(() => document.activeElement === document.body)) notes.push('YOOtheme\'s list of fields closes and leaves the focus on nothing: the next Tab starts somewhere else');
-  // A list closed again: its options by their first letters, as a keyboard user does.
-  const choose = async (name, text, value) => {
-    await reach(on => on.tag === 'select' && on.name === name, `the list "${name}"`);
-    await page.keyboard.type(text);
-    await until(page, 3000, value => document.activeElement.value === value, value);
-  };
-  await choose('Display Condition 2: Condition', 'Ends', '$=');
-  await reach(on => on.name === 'Value', 'the value');
-  await page.keyboard.type('XT');
-  await choose('Combine Conditions', 'Any', 'any');
-  const set = await controls();
-  check('a second condition can be set with the keyboard alone', same(set.map(c => [c.name.replace(/^Title - .*/, 'Title'), c.value]),
-    [['Title', ''], ['Edit', ''], ['Display Condition 2: Condition', '$='], ['Value', 'XT'], ['Combine Conditions', 'any'], ['None', '']]), set);
+  async function setOne() {
+    await open('Text');
+    check('an element with one condition is offered the second and no more', same(brief(await controls()), ['a "None"']), brief(await controls()));
+    await page.evaluate(() => [...window.e2ePanel.querySelectorAll('a[href]')].find(a => a.checkVisibility()).focus());
+    await page.keyboard.press('Enter');
+    const list = page.locator('.yo-dropdown');
+    await list.getByRole('link', { name: 'Title', exact: true }).waitFor();
+    const inside = () => page.evaluate(() => { const el = document.activeElement; return el?.closest('.yo-dropdown') ? el.textContent.trim() || el.type : null; });
+    check('Enter opens the list of fields and puts the focus into it', await until(page, 3000, () => document.activeElement?.closest('.yo-dropdown')), await inside());
+    for (let n = 0; n < 10 && await inside() !== 'Title'; n++) await press('Tab');
+    check('Tab reaches the field "Title" in the list', await inside() === 'Title', await inside());
+    await page.keyboard.press('Enter');
+    await list.waitFor({ state: 'hidden' });
+    await heading('Display Condition 3').waitFor();
+    if (await page.evaluate(() => document.activeElement === document.body)) notes.push('YOOtheme\'s list of fields closes and leaves the focus on nothing: the next Tab starts somewhere else');
+    // A list closed again: its options by their first letters, as a keyboard user does.
+    const choose = async (name, text, value) => {
+      await reach(on => on.tag === 'select' && on.name === name, `the list "${name}"`);
+      await page.keyboard.type(text);
+      await until(page, 3000, value => document.activeElement.value === value, value);
+    };
+    await choose('Display Condition 2: Condition', 'Ends', '$=');
+    await reach(on => on.name === 'Value', 'the value');
+    await page.keyboard.type('XT');
+    await choose('Combine Conditions', 'Any', 'any');
+    const set = await controls();
+    check('a second condition can be set with the keyboard alone', same(set.map(c => [c.name.replace(/^Title - .*/, 'Title'), c.value]),
+      [['Title', ''], ['Edit', ''], ['Display Condition 2: Condition', '$='], ['Value', 'XT'], ['Combine Conditions', 'any'], ['None', '']]), set);
+  }
+  // Each step needs the one before. The first that fails ends this part, and what was found above is still told.
+  await setOne().catch(error => check('a second condition can be set with the keyboard alone', false, error.message));
   check('no script error', errors.length === 0, errors);
   return { results, notes };
 }
