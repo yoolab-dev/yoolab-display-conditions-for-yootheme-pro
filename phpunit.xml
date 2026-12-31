@@ -21,6 +21,7 @@
     <source>
         <include>
             <directory>modules/displayconditions/src</directory>
+            <file>modules/displayconditions-wordpress/src/Updates.php</file>
         </include>
     </source>
 </phpunit>
