@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.3.1] - 2026-12-31
 
 ### Changed
 
@@ -18,8 +18,8 @@ All notable changes to this project are documented here. Versions follow [Semant
 - Development: the browser checks now compare a page with shown and hidden elements with the page on which the hidden ones were
   never written, with the keyboard and axe-core, in Chrome, Firefox and WebKit: for a visitor they are the same. The plugin's
   fields in the editor are used with the keyboard alone.
-- Development: the unit tests are now tested themselves. `composer mutate` puts small faults into the core and the update
-  notice, one at a time, and fails when the tests notice too few of them.
+- Development: the unit tests are now tested themselves. `composer mutate` puts some 570 small faults into the core and the
+  update notice, one at a time, and fails when the tests notice fewer than 95 % of them.
 - Development: the upgrade test proves the refusal of each CMS one patch below its minimum (WordPress 7.1.9, Joomla 5.4.11 and
   6.2.1). A browser run in which Chrome dropped a request, because a Docker network came or went on the machine, counts as
   void and is repeated, three times at most.
