@@ -19,8 +19,8 @@ Changes: [`CHANGELOG.md`](CHANGELOG.md).
 | | Minimum |
 |---|---|
 | YOOtheme Pro | 5.0.60 (older 5.0.x have critical security flaws) |
-| WordPress | 6.7 |
-| Joomla | 5.4.12 or 6.2.2 |
+| WordPress | 7.2 |
+| Joomla | 5.4.12 on Joomla 5, 6.2.2 on Joomla 6 |
 | PHP | 8.4 |
 
 Without YOOtheme Pro active, the plugin does nothing. On Joomla, enable it after installing

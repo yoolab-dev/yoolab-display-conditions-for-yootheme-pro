@@ -28,7 +28,7 @@ wp_tested="7.2" # newest WordPress the release was tested on
 severity=0      # of the vulnerability this version fixes: 0 none, 1 low, 2 medium, 3 high, 4 critical (Joomla's <security>)
 # File times come from the last commit (SOURCE_DATE_EPOCH convention): the same commit gives the
 # same bytes, and each release gets new times, so PHP's opcache (which compares mtimes) never keeps
-# running the previous version after an update. A tree with uncommitted changes uses "now".
+# running the previous version after an update. A tree with uncommitted or untracked files uses "now".
 if epoch="$(git -C "$root" log -1 --format=%ct 2>/dev/null)" && [[ -z "$(git -C "$root" status --porcelain 2>/dev/null)" ]]; then
     :
 else
@@ -100,8 +100,9 @@ sbom() {
     echo "build: $dist/$slug-$1-$version.cdx.json"
 }
 
-# update_xml: the feed the manifest's <updateservers> points to. Minimums match build/joomla/script.php,
-# which also checks the patch versions (5.4.12 / 6.2.2) that the feed cannot express.
+# update_xml: the feed the manifest's <updateservers> points to. <targetplatform> is a pattern for the start of the site's
+# version: it names the lines Joomla still maintains, 5.4 and 6 from 6.2 on, and no other. It cannot express the patch
+# versions (5.4.12 / 6.2.2): the installer checks those (build/joomla/script.php).
 update_xml() {
     local zip="$slug-joomla-$version.zip"
     local sha
@@ -122,7 +123,7 @@ update_xml() {
             <downloadurl type="full" format="zip">$repo/releases/download/v$version/$zip</downloadurl>
         </downloads>
         <sha512>$sha</sha512>
-        <targetplatform name="joomla" version="(5\.4|6\.\d)"/>
+        <targetplatform name="joomla" version="(5\.4|6\.[2-9])\."/>
         <php_minimum>$(header 'Requires PHP')</php_minimum>
         <security>$severity</security>
     </update>
