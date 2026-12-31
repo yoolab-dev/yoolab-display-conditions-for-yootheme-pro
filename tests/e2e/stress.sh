@@ -9,7 +9,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 site="${1:-}"
 [[ -n "$site" && -n "${base[$site]:-}" ]] || { echo "stress: wordpress, joomla or joomla54" >&2; exit 2; }
-stress="${STRESS:-$HOME/.claude/skills/yootheme-plugin-repo/scripts/stress.sh}"
+stress="${STRESS:?set STRESS to the load test script}"
 [[ -x "$stress" ]] || { echo "stress: $stress not found; set STRESS" >&2; exit 2; }
 
 if [[ "${2:-}" =~ ^(on|off)$ ]]; then # called by the load script between its rounds
@@ -34,5 +34,5 @@ check "$site plugin off: YOOtheme alone" shows "$(get "$(page_url "$site")")" "$
 sleep 3
 check "$site plugin on: conditions apply" shows "$(get "$(page_url "$site")")" "$healthy"
 check "$site the page of the load test answers" has "$(get "$url")" status=200
-[[ $failed == 0 ]] || finish
+[[ $failed == 0 ]] || finish "$site load"
 "$stress" --container "$(compose ps -q "$site")" --url "$url" --off "$self $site off" --on "$self $site on"

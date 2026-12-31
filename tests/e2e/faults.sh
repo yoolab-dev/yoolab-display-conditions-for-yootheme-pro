@@ -15,7 +15,7 @@ url="$(page_url "$site")"
 repair() { # puts every changed or hidden file back
     compose exec -T "$site" sh -c "find $plugin -depth -name '*.fault' | while read -r f; do rm -rf \"\${f%.fault}\"; mv \"\$f\" \"\${f%.fault}\"; done"
 }
-trap repair EXIT
+trap 'repair || true; look_at_files "$site" usual' EXIT
 inject() { # <file> <function>
     # shellcheck disable=SC2016 # PHP code
     compose exec -T "$site" php -r '
@@ -28,16 +28,15 @@ hide() { compose exec -T "$site" mv "$plugin/$1" "$plugin/$1.fault"; }
 cut_short() { compose exec -T "$site" sh -c "mv '$plugin/$1' '$plugin/$1.fault' && head -c \$((\$(wc -c <'$plugin/$1.fault') / 2)) '$plugin/$1.fault' >'$plugin/$1'"; }
 expect() { # <name> <marks> [text in the log]: one page view, its elements and its log
     local out log since
-    sleep 3 # OPcache looks at files again every 2 s
-    since="$(now)"
+    since="$(log_mark "$site")"
     out="$(get "$url")"
     check "$site $1: $(marks "$out")" shows "$out" "$2"
-    sleep 1
     log="$(log_since "$site" "$since")"
     check "$site $1: no fatal error" lacks "$log" 'PHP Fatal'
     [[ -z "${3:-}" ]] || check "$site $1: the log names it" has "$log" "$3"
 }
 
+look_at_files "$site" always
 expect healthy "$healthy" 'no field'
 while read -r file function stays; do
     inject "$core/src/$file.php" "$function" || { check "$site $file::$function exists" false; continue; }
@@ -67,4 +66,4 @@ for file in "${files[@]}"; do
     repair
 done
 expect repaired "$healthy"
-finish
+finish "$site faults"
