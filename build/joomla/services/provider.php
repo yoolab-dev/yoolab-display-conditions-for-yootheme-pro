@@ -64,6 +64,7 @@ return new class () implements ServiceProviderInterface {
         $plugin = new class ($config) extends CMSPlugin implements SubscriberInterface {
             public ?\Closure $close = null;
 
+            /** @return array<string, array{string, int}> */
             public static function getSubscribedEvents(): array
             {
                 return ['onAfterInitialise' => ['onAfterInitialise', Priority::LOW]];
