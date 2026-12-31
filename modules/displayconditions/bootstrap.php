@@ -14,8 +14,9 @@ if (!defined('ABSPATH')) {
 
 return [
     'events' => [
-        // Before YOOtheme sends its locales to the editor (priority -20).
-        'customizer.init' => [Translations::class => ['@handle', -10]],
+        // After YOOtheme loaded its own language (priority 0), before it sends the element types and the languages to the
+        // editor (-10 and -20).
+        'customizer.init' => [Translations::class => ['@handle', -5]],
         // Runs only when the element types are sent to the editor.
         'builder.type' => [EditorFields::class => 'keepOnTransform'],
         // Runs while YOOtheme reads the fields, so before prerender asks.

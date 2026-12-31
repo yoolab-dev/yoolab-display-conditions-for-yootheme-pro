@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DisplayConditions;
 
 use YOOtheme\Config;
+use YOOtheme\Translator;
 
 /** The extra conditions in the element's Advanced tab, built from YOOtheme's own field types. */
 final class EditorFields
@@ -14,7 +15,8 @@ final class EditorFields
 
     private const FIELDSET = 'builder.source.fields._yoolabConditions';
 
-    public static function register(Config $config): void
+    /** @param ?\Closure(string): string $translate for the names of the selects; without it they are English */
+    public static function register(Config $config, ?\Closure $translate = null): void
     {
         $native = $config->get(self::NATIVE_FIELDS);
         if (!is_array($native) || !isset($native['condition'], $native['condition_value'])) {
@@ -26,7 +28,18 @@ final class EditorFields
             return;
         }
 
-        $config->set(self::FIELDSET, self::fieldset($native));
+        $config->set(self::FIELDSET, self::fieldset($native, $translate));
+    }
+
+    /**
+     * Once more, when the administrator's language is loaded: YOOtheme translates a label in the browser, the name of a
+     * select it takes as it is.
+     */
+    public static function translate(Config $config, Translator $translator): void
+    {
+        if (is_array($config->get(self::FIELDSET))) {
+            self::register($config, static fn(string $text): string => $translator->trans($text));
+        }
     }
 
     /**
@@ -50,22 +63,28 @@ final class EditorFields
 
     /**
      * @param array<mixed> $native
+     * @param ?\Closure(string): string $translate
      *
      * @return array<string, mixed>
      */
-    public static function fieldset(array $native): array
+    public static function fieldset(array $native, ?\Closure $translate = null): array
     {
+        $translate ??= static fn(string $text): string => $text;
         $prop = static fn(string $slot): string => "yootheme.builder.helpers.Source.getProp(this.node, '{$slot}')";
-        $operator = [
+        $operator = static fn(string $condition): array => [
             'type' => 'grid',
             'width' => '1-2',
-            'fields' => array_map(static function (mixed $field): mixed {
+            'fields' => array_map(static function (mixed $field) use ($condition, $translate): mixed {
                 // "Show only if empty" exists on YOOtheme's own condition only.
                 if (is_array($field) && is_string($field['enable'] ?? null)) {
                     $field['enable'] = trim(str_replace('!show_empty', '', $field['enable']), ' &');
                     if ($field['enable'] === '') {
                         unset($field['enable']);
                     }
+                }
+                // YOOtheme names a text field, not a select: a screen reader would say "combo box" and not which one.
+                if (is_array($field) && ($field['type'] ?? '') === 'select' && is_string($field['label'] ?? null)) {
+                    $field['attrs'] = ['aria-label' => $translate($condition) . ': ' . $translate($field['label'])] + (array) ($field['attrs'] ?? []);
                 }
 
                 return $field;
@@ -75,10 +94,10 @@ final class EditorFields
         $fields = [];
         $previous = Slots::NATIVE;
         foreach (Slots::EXTRA as $i => $slot) {
-            $number = $i + 2;
+            $label = 'Display Condition ' . ($i + 2);
             $show = $prop($previous) . '.name && !' . $prop(Slots::NATIVE) . '.filters.show_empty';
             $fields["{$slot}_field"] = [
-                'label' => "Display Condition {$number}",
+                'label' => $label,
                 'prop' => $slot,
                 'type' => 'source-prop-select',
                 'show' => $show,
@@ -86,7 +105,7 @@ final class EditorFields
             $fields["{$slot}_filters"] = [
                 'type' => 'source-prop-filters',
                 'prop' => $slot,
-                'fields' => $i === 0 ? ['_grid' => $operator, Slots::MODE_FILTER => self::mode()] : ['_grid' => $operator],
+                'fields' => ['_grid' => $operator($label)] + ($i === 0 ? [Slots::MODE_FILTER => self::mode($translate)] : []),
                 'show' => $show . ' && ' . $prop($slot) . '.name',
             ];
             $previous = $slot;
@@ -99,11 +118,18 @@ final class EditorFields
         ];
     }
 
-    /** @return array<string, mixed> */
-    private static function mode(): array
+    /**
+     * @param \Closure(string): string $translate
+     *
+     * @return array<string, mixed>
+     */
+    private static function mode(\Closure $translate): array
     {
+        $label = 'Combine Conditions';
+
         return [
-            'label' => 'Combine Conditions',
+            'label' => $label,
+            'attrs' => ['aria-label' => $translate($label)],
             'description' => 'Applies to all display conditions of this element. They are checked after the items are loaded, so a list can show fewer items than its limit.',
             'type' => 'select',
             'default' => Slots::ALL,

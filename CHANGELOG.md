@@ -12,6 +12,11 @@ All notable changes to this project are documented here. Versions follow [Semant
 - **Joomla:** the update is no longer offered to a site on Joomla 6.0 or 6.1, lines Joomla no longer maintains; such a site
   was offered it and then refused by the installer.
 
+### Fixed
+
+- **Editor:** the lists "Condition" and "Combine Conditions" of the extra conditions have a name for screen readers now, in the
+  administrator's language, for example "Display Condition 2: Condition". They said "combo box" and not which one.
+
 ## [0.3.0] - 2026-12-30
 
 ### Changed
