@@ -39,6 +39,9 @@ return new class () implements ServiceProviderInterface {
                     return true;
                 }
 
+                // Joomla's console looks for these texts beside the package's folder, not in it, and would show their keys.
+                Factory::getApplication()->getLanguage()->load('plg_system_displayconditions.sys', __DIR__);
+
                 $problems = [];
                 // Joomla ignores a minimum PHP in the install manifest; this is the only guard. The plugin's
                 // code targets PHP 8.4 and would break every request on older PHP with a parse error.
@@ -55,7 +58,6 @@ return new class () implements ServiceProviderInterface {
                     return true;
                 }
 
-                // Joomla has loaded the package's own language files (language/, .sys.ini) by now, English first.
                 Factory::getApplication()->enqueueMessage(
                     htmlspecialchars(Text::sprintf('PLG_SYSTEM_DISPLAYCONDITIONS_INSTALL_NEEDS', isset($problems[1]) ? Text::sprintf('PLG_SYSTEM_DISPLAYCONDITIONS_INSTALL_BOTH', ...$problems) : $problems[0]), ENT_QUOTES, 'UTF-8'),
                     'error',
