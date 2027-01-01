@@ -1,0 +1,23 @@
+# Yoolab Display Conditions for YOOtheme Pro in German
+# This file is distributed under the MIT license, like the plugin.
+msgid ""
+msgstr ""
+"Project-Id-Version: Yoolab Display Conditions for YOOtheme Pro\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"Language: de_DE\n"
+
+#: yoolab-display-conditions-for-yootheme-pro.php
+msgid "Yoolab Display Conditions for YOOtheme Pro does nothing: YOOtheme Pro is not the active theme."
+msgstr "Yoolab Display Conditions for YOOtheme Pro tut nichts: YOOtheme Pro ist nicht das aktive Theme."
+
+#: yoolab-display-conditions-for-yootheme-pro.php
+msgid "Yoolab Display Conditions could not start. Elements with more than one display condition stay hidden until it works again. The PHP error log has the reason; installing the plugin again usually repairs it."
+msgstr "Yoolab Display Conditions konnte nicht starten. Elemente mit mehr als einer Anzeigebedingung bleiben ausgeblendet, bis es wieder funktioniert. Der Grund steht im PHP-Fehlerprotokoll; meist hilft es, das Plugin erneut zu installieren."
+
+#. Description of the plugin
+#: yoolab-display-conditions-for-yootheme-pro.php
+msgid "Several display conditions per element, combined with AND or OR, on YOOtheme Pro's own dynamic fields. Not affiliated with YOOtheme GmbH."
+msgstr "Mehrere Anzeigebedingungen pro Element, mit UND oder ODER verknüpft, auf den dynamischen Feldern von YOOtheme Pro. Keine Verbindung zur YOOtheme GmbH."

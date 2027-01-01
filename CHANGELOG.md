@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Brazilian Portuguese, Spanish and German everywhere in the administration.** WordPress's notices, the description in the list of
+  plugins and, on Joomla, the description and the installer's messages are now in the administrator's language. The fields in the
+  editor already were.
+
 ## [0.3.1] - 2026-12-31
 
 ### Changed
