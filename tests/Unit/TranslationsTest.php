@@ -19,6 +19,8 @@ it('picks the language file', function (string $locale, ?string $expected) {
     ['pt-BR', 'pt_BR.json'],
     ['pt_PT', 'pt_BR.json'],
     ['de_DE_formal', 'de_DE.json'],
+    ['de-AT', 'de_DE.json'],
+    ['es_MX', 'es_ES.json'],
     ['fr', 'fr_FR.json'],
     ['en_US', null],
     ['nl_NL', null],
